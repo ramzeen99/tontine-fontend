@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TONTINE.BJ - Mon épargne</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .card {
+            max-width: 450px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 32px;
+            padding: 32px 24px;
+            box-shadow: 0 20px 35px -10px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .user-name {
+            font-size: 20px;
+            font-weight: 600;
+            color: #10b981;
+            margin-bottom: 24px;
+            background: #d1fae5;
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 40px;
+        }
+        .progress-container {
+            background: #e5e7eb;
+            border-radius: 60px;
+            height: 32px;
+            margin: 24px 0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #10b981, #059669);
+            height: 100%;
+            border-radius: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            transition: width 0.5s ease;
+        }
+        .amount {
+            font-size: 42px;
+            font-weight: bold;
+            color: #1f2937;
+            margin: 16px 0;
+        }
+        .amount span {
+            font-size: 18px;
+            color: #6b7280;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            background: #f3f4f6;
+            padding: 12px 20px;
+            border-radius: 20px;
+            margin: 12px 0;
+        }
+        .info-label {
+            color: #6b7280;
+        }
+        .info-value {
+            font-weight: bold;
+            color: #1f2937;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 40px;
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 24px;
+            width: 100%;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        .error {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 16px;
+            border-radius: 20px;
+            margin-top: 20px;
+        }
+        .footer {
+            margin-top: 24px;
+            font-size: 12px;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body>
+    <div class="card" id="app">
+        <div style="margin-bottom: 20px;">
+            <span style="font-size: 48px;">📦</span>
+        </div>
+        <h1>TONTINE.BJ</h1>
+        <div id="userName" class="user-name">---</div>
+        <div id="content">
+            <div class="progress-container">
+                <div class="progress-fill" id="progressFill" style="width: 0%">0%</div>
+            </div>
+            <div class="amount">
+                <span id="current">0</span> <span>/</span> <span id="target">0</span>
+                <div style="font-size: 14px;">FCFA</div>
+            </div>
+            <div class="info-row">
+                <span class="info-label">📅 Montant quotidien</span>
+                <span class="info-value" id="daily">0 FCFA</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">⏰ Jours restants</span>
+                <span class="info-value" id="daysLeft">0 jours</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">📊 Statut</span>
+                <span class="info-value" id="status">En cours</span>
+            </div>
+            <button onclick="rafraichir()">⟳ Actualiser</button>
+            <div class="footer">
+                TONTINE.BJ - Épargne sécurisée
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const phone = urlParams.get('phone');
+
+        const BACKEND_URL = 'https://tontine-backend-u5g7.onrender.com';
+
+        async function chargerDashboard() {
+            if (!phone) {
+                document.getElementById('userName').innerHTML = '❌ Aucun numéro';
+                document.getElementById('content').innerHTML = `
+                    <div class="error">
+                        ❌ Aucun numéro fourni<br>
+                        <small>Utilisez ?phone=+229XXXXXX dans l'URL</small>
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/dashboard/${encodeURIComponent(phone)}`);
+                if (!response.ok) {
+                    throw new Error(`Erreur ${response.status}`);
+                }
+                const data = await response.json();
+
+                // Afficher le nom
+                document.getElementById('userName').innerText = data.name;
+
+                document.getElementById('current').innerText = data.current;
+                document.getElementById('target').innerText = data.target;
+                document.getElementById('daily').innerText = data.daily + ' FCFA';
+                document.getElementById('daysLeft').innerText = data.days_left + ' jours';
+                document.getElementById('status').innerHTML = data.status === 'active' ? '✅ En cours' : '🏁 Terminé';
+
+                const progress = data.progress;
+                const progressFill = document.getElementById('progressFill');
+                progressFill.style.width = progress + '%';
+                progressFill.innerText = progress + '%';
+
+                if (progress >= 100) {
+                    progressFill.style.background = "linear-gradient(90deg, #059669, #047857)";
+                }
+            } catch (error) {
+                document.getElementById('content').innerHTML = `
+                    <div class="error">
+                        ❌ Impossible de charger vos données<br>
+                        <small>${error.message}</small>
+                    </div>
+                    <button onclick="rafraichir()">⟳ Réessayer</button>
+                `;
+            }
+        }
+
+        function rafraichir() {
+            chargerDashboard();
+        }
+
+        chargerDashboard();
+        setInterval(chargerDashboard, 30000);
+    </script>
+</body>
+</html>
